@@ -137,16 +137,12 @@ public class SelectionBuilderView {
                 Player preselectedPlayer = positionPlayerMap.get(pos.getPositionId());
                 // Remove the placeholder label and add the playerCard.
                 playerCard.getChildren().remove(placeholder);
+                // createPlayerCard already adds the "captain" style class for captains.
                 playerCard = createPlayerCard(preselectedPlayer);
-                playerCard.setMinWidth(115);
                 // UserData is used to store the player in the Vbox.
                 playerCard.setUserData(preselectedPlayer);
-                // Opacity 1 means that the playerCard is visible.
-                playerCard.setStyle("-fx-opacity: 1;");
-                // Change the background color if it's a captain.
-                if (preselectedPlayer instanceof Captain) {
-                    playerCard.setStyle("-fx-background-color: #796612; -fx-opacity: 1;");
-                }
+                // The "filled" style class makes the playerCard fully visible.
+                playerCard.getStyleClass().add("filled");
             }
 
             //Making the playerCard final, because lambda notation needs the card to be final.
@@ -231,7 +227,11 @@ public class SelectionBuilderView {
                 playerInfo.getChildren().clear();
                 playerInfo.getChildren().add(createPlayerCard(selectedPlayer));
                 playerInfo.setUserData(selectedPlayer);
-                playerInfo.setStyle("-fx-opacity: 1;");
+                // The new card inside has its own captain styling, so the outer card loses it.
+                playerInfo.getStyleClass().remove("captain");
+                if (!playerInfo.getStyleClass().contains("filled")) {
+                    playerInfo.getStyleClass().add("filled");
+                }
             } else {
                 alertService.getAlert("Player already selected!");
             }
@@ -252,9 +252,8 @@ public class SelectionBuilderView {
                 Label placeholder = new Label(pos.getPositionAbreviation());
                 placeholder.setId("placeholder");
                 playerCard.getChildren().add(placeholder);
-                playerCard.setMinWidth(115);
-                // Set the opacity to 0.7, so that it looks like an empty slot.
-                playerCard.setStyle("-fx-opacity: .7;");
+                // Removing these classes falls back to .opacity-button, so it looks like an empty slot.
+                playerCard.getStyleClass().removeAll("filled", "captain");
                 playerCard.setUserData(null);
             });
             // Clear the selected players and remove all entries from the selection details.
@@ -316,7 +315,7 @@ public class SelectionBuilderView {
 
         // If the player is a captain, change the background color.
         if (player instanceof Captain) {
-            playerCard.setStyle("-fx-background-color: #796612;");
+            playerCard.getStyleClass().add("captain");
         }
 
         return playerCard;

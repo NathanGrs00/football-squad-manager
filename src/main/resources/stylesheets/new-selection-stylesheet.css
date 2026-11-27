@@ -63,6 +63,18 @@
     -fx-background-color: #7C72A0;
 }
 
+/* A position card that has a player assigned to it */
+.opacity-button.filled {
+    -fx-opacity: 1;
+}
+
+/* A card of a captain. The extra selectors make sure it wins from .opacity-button and its hover */
+.captain,
+.opacity-button.captain,
+.opacity-button.captain:hover {
+    -fx-background-color: #796612;
+}
+
 /* Selection styling */
 #formation-content {
     -fx-alignment: center;
