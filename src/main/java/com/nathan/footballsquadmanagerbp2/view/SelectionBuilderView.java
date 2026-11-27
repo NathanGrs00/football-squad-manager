@@ -6,6 +6,7 @@ import com.nathan.footballsquadmanagerbp2.controller.PositionController;
 import com.nathan.footballsquadmanagerbp2.controller.SelectionBuilderController;
 import com.nathan.footballsquadmanagerbp2.model.*;
 import com.nathan.footballsquadmanagerbp2.service.*;
+import com.nathan.footballsquadmanagerbp2.view.card.PlayerCard;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
@@ -29,8 +30,8 @@ public class SelectionBuilderView {
     private final List<SelectionDetail> selectionDetails;
     // Set of selected players, set means that there are no duplicates.
     private Set<Player> selectedPlayers;
-    // Map of Vbox and position, so that the clear all button can function.
-    private Map<VBox, Position> positionButtonMap;
+    // All cards on the pitch, so that the clear all button can function.
+    private List<PlayerCard> playerCards;
     // root and grid layout
     private HBox root;
     private GridPane grid;
@@ -66,8 +67,8 @@ public class SelectionBuilderView {
         grid = new GridPane();
         // HashSet is used to store the selected players, so that there are no duplicates. HashSet is faster
         selectedPlayers = new HashSet<>();
-        // Initializing the positionButtonMap, which is used to store the Vbox and position.
-        positionButtonMap = new HashMap<>();
+        // Initializing the list of cards on the pitch.
+        playerCards = new ArrayList<>();
     }
 
     // This method is used to initialize the layouts.
@@ -129,28 +130,29 @@ public class SelectionBuilderView {
         // For each position in the selection, make an empty playerCard.
         for (Position pos : positionsFromFormation) {
             // Every position starts as an empty card.
-            VBox playerCard = playerCardFactory.createEmptyCard(pos);
+            PlayerCard playerCard = playerCardFactory.createCard(pos);
 
-            // If the position is in the Map of existing players, fill the card with that player.
+            // If the position is in the Map of existing players, switch the card to that player.
             Player preselectedPlayer = positionPlayerMap.get(pos.getPositionId());
             if (preselectedPlayer != null) {
-                playerCardFactory.showPlayer(playerCard, preselectedPlayer);
+                playerCard.setState(playerCardFactory.playerState(preselectedPlayer));
             }
 
-            // Clicking on the Vbox, triggers a method.
-            playerCard.setOnMouseClicked(_ -> handlePositionSelection(playerCard, pos, players));
+            // Clicking on the card, triggers a method.
+            playerCard.getNode().setOnMouseClicked(_ -> handlePositionSelection(playerCard, players));
 
-            // Adding the playerCard to the grid based on the coordinates.
-            grid.add(playerCard, pos.getXPosition(), pos.getYPosition());
-            // Adding the VBox and position to a Map, so that the clear all button can function.
-            positionButtonMap.put(playerCard, pos);
+            // Adding the card to the grid based on the coordinates.
+            grid.add(playerCard.getNode(), pos.getXPosition(), pos.getYPosition());
+            // Remember the card, so that the clear all button can function.
+            playerCards.add(playerCard);
         }
     }
 
-    // Handling when the user clicks a Vbox.
-    private void handlePositionSelection(VBox playerInfo, Position pos, List<Player> players) {
+    // Handling when the user clicks a card.
+    private void handlePositionSelection(PlayerCard playerCard, List<Player> players) {
+        Position pos = playerCard.getPosition();
         // Making a previousPlayer so that you can select the old player after overwriting the spot.
-        Player previousPlayer = (Player) playerInfo.getUserData();
+        Player previousPlayer = playerCard.getPlayer();
 
         // Gets the players that are not selected yet.
         Map<Player, Integer> availablePlayers = controller.getProficientPlayers(pos.getPositionId(), players, selectedPlayers);
@@ -211,7 +213,7 @@ public class SelectionBuilderView {
             boolean updated = controller.updateSelection(selection.getSelectionId(), previousPlayer, selectedPlayer, pos.getPositionId(), selectedPlayers);
 
             if (updated) {
-                playerCardFactory.showPlayer(playerInfo, selectedPlayer);
+                playerCard.setState(playerCardFactory.playerState(selectedPlayer));
             } else {
                 alertService.getAlert("Player already selected!");
             }
@@ -227,7 +229,7 @@ public class SelectionBuilderView {
         // Clearing all positions.
         clearAllButton.setOnAction(_ -> {
             // Turn every card on the pitch back into an empty slot.
-            positionButtonMap.forEach(playerCardFactory::showEmpty);
+            playerCards.forEach(card -> card.setState(playerCardFactory.emptyState(card.getPosition())));
             // Clear the selected players and remove all entries from the selection details.
             selectedPlayers.clear();
             selectionDetailsService.removeAllEntries(selection.getSelectionId());
