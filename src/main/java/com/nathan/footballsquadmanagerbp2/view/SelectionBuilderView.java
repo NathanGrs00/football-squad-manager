@@ -22,6 +22,8 @@ public class SelectionBuilderView {
     private SelectionDetailsService selectionDetailsService;
     private PositionController positionController;
     private AlertService alertService;
+    // Factory that builds the player cards.
+    private PlayerCardFactory playerCardFactory;
     // Selection and selection details
     private final Selection selection;
     private final List<SelectionDetail> selectionDetails;
@@ -58,6 +60,7 @@ public class SelectionBuilderView {
         selectionDetailsService = new SelectionDetailsService();
         positionController = new PositionController();
         alertService = new AlertService();
+        playerCardFactory = new PlayerCardFactory(new PlayerDetailsController());
         // Initializing the root and grid layout.
         root = new HBox();
         grid = new GridPane();
@@ -137,8 +140,8 @@ public class SelectionBuilderView {
                 Player preselectedPlayer = positionPlayerMap.get(pos.getPositionId());
                 // Remove the placeholder label and add the playerCard.
                 playerCard.getChildren().remove(placeholder);
-                // createPlayerCard already adds the "captain" style class for captains.
-                playerCard = createPlayerCard(preselectedPlayer);
+                // The factory already adds the "captain" style class for captains.
+                playerCard = playerCardFactory.createPlayerCard(preselectedPlayer);
                 // UserData is used to store the player in the Vbox.
                 playerCard.setUserData(preselectedPlayer);
                 // The "filled" style class makes the playerCard fully visible.
@@ -225,7 +228,7 @@ public class SelectionBuilderView {
 
             if (updated) {
                 playerInfo.getChildren().clear();
-                playerInfo.getChildren().add(createPlayerCard(selectedPlayer));
+                playerInfo.getChildren().add(playerCardFactory.createPlayerCard(selectedPlayer));
                 playerInfo.setUserData(selectedPlayer);
                 // The new card inside has its own captain styling, so the outer card loses it.
                 playerInfo.getStyleClass().remove("captain");
@@ -262,62 +265,5 @@ public class SelectionBuilderView {
         });
         // Return the button.
         return clearAllButton;
-    }
-
-    // Individual playerCard.
-    private VBox createPlayerCard(Player player) {
-        // Icon.
-        Image playerIconPath = new Image(getClass().getResource("/icons/user_icon.png").toExternalForm());
-        ImageView playerIcon = new ImageView(playerIconPath);
-        // Setting the size of the icon.
-        playerIcon.setFitWidth(30);
-        playerIcon.setFitHeight(30);
-
-        // Player number.
-        Label playerNumber = new Label(String.valueOf(player.getPlayerShirtNumber()));
-        playerNumber.setId("player-number");
-
-        // HBox for the icon and number.
-        HBox playerInfoTop = new HBox(playerIcon, playerNumber);
-        playerInfoTop.setSpacing(50);
-        playerInfoTop.setAlignment(Pos.CENTER);
-
-        // Player Name.
-        String firstLetter = player.getPlayerFirstName().substring(0, 1);
-        Label playerInfoName = new Label(firstLetter + ". " + player.getPlayerLastName());
-        playerInfoName.setId("player-info-name");
-
-        // Other viable positions list.
-        PlayerDetailsController playerDetailsController = new PlayerDetailsController();
-        Label otherPosList = new Label("  " + playerDetailsController.getOtherPosColumn(player.getPlayerId()));
-        otherPosList.setId("other-pos-list");
-
-        // Player Age.
-        Label ageTag = new Label(" Age: " + player.getPlayerAge());
-        ageTag.setId("age-tag");
-        HBox playerInfoAge = new HBox(otherPosList, ageTag);
-        playerInfoAge.setAlignment(Pos.CENTER);
-
-        // Best position.
-        Label bestPosition = new Label(playerDetailsController.getFavPosColumn(player.getPlayerId()));
-        bestPosition.setId("best-position");
-
-        // Preferred foot.
-        Label prefFoot = new Label(" " +player.getPlayerPrefFoot());
-        prefFoot.setId("pref-foot");
-        HBox playerInfoPos = new HBox(bestPosition, prefFoot);
-        playerInfoPos.setAlignment(Pos.CENTER);
-
-        // Overall card.
-        VBox playerCard = new VBox(playerInfoTop, playerInfoName, playerInfoAge, playerInfoPos);
-
-        playerCard.setId("player-card");
-
-        // If the player is a captain, change the background color.
-        if (player instanceof Captain) {
-            playerCard.getStyleClass().add("captain");
-        }
-
-        return playerCard;
     }
 }
