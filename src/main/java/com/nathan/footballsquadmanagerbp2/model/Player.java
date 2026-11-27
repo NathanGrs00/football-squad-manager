@@ -66,6 +66,12 @@ public class Player {
         return playerStatus;
     }
 
+    // A normal player is not the captain. Captain overrides this method.
+    // Callers ask the object itself, instead of checking its class with instanceof.
+    public boolean isCaptain() {
+        return false;
+    }
+
     // toString method to display the player object in a readable format.
     @Override
     public String toString() {

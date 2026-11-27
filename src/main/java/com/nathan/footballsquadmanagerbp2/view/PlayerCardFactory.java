@@ -1,7 +1,6 @@
 package com.nathan.footballsquadmanagerbp2.view;
 
 import com.nathan.footballsquadmanagerbp2.controller.PlayerDetailsController;
-import com.nathan.footballsquadmanagerbp2.model.Captain;
 import com.nathan.footballsquadmanagerbp2.model.Player;
 import com.nathan.footballsquadmanagerbp2.model.Position;
 import com.nathan.footballsquadmanagerbp2.view.card.*;
@@ -40,9 +39,10 @@ public class PlayerCardFactory {
     }
 
     // The state for a card with the given player on it.
+    // This is the only place that chooses between a normal player card and a captain card.
     public CardState playerState(Player player) {
         List<Node> content = createPlayerInfo(player);
-        if (player instanceof Captain) {
+        if (player.isCaptain()) {
             return new CaptainState(player, content);
         }
         return new PlayerState(player, content);

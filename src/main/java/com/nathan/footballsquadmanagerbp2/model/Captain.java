@@ -16,4 +16,10 @@ public class Captain extends Player {
     public Captain(int playerId, String playerFirstName, String playerLastName, int playerAge, String playerPrefFoot, int playerShirtNumber, String playerStatus) {
         super(playerId, playerFirstName, playerLastName, playerAge, playerPrefFoot, playerShirtNumber, playerStatus);
     }
+
+    // Polymorphism: a Captain answers this question differently than a normal Player.
+    @Override
+    public boolean isCaptain() {
+        return true;
+    }
 }
