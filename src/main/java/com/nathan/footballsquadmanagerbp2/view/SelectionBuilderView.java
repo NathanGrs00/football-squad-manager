@@ -128,33 +128,17 @@ public class SelectionBuilderView {
 
         // For each position in the selection, make an empty playerCard.
         for (Position pos : positionsFromFormation) {
-            // Creating a placeholder label for the position.
-            Label placeholder = new Label(pos.getPositionAbreviation());
-            placeholder.setId("placeholder");
-            // Creating a VBox for the playerCard.
-            VBox playerCard = new VBox(placeholder);
+            // Every position starts as an empty card.
+            VBox playerCard = playerCardFactory.createEmptyCard(pos);
 
-            // If the position is in the Map of existing players, create the playerCard with the player.
-            if (positionPlayerMap.containsKey(pos.getPositionId())) {
-                // Get the player from the map.
-                Player preselectedPlayer = positionPlayerMap.get(pos.getPositionId());
-                // Remove the placeholder label and add the playerCard.
-                playerCard.getChildren().remove(placeholder);
-                // The factory already adds the "captain" style class for captains.
-                playerCard = playerCardFactory.createPlayerCard(preselectedPlayer);
-                // UserData is used to store the player in the Vbox.
-                playerCard.setUserData(preselectedPlayer);
-                // The "filled" style class makes the playerCard fully visible.
-                playerCard.getStyleClass().add("filled");
+            // If the position is in the Map of existing players, fill the card with that player.
+            Player preselectedPlayer = positionPlayerMap.get(pos.getPositionId());
+            if (preselectedPlayer != null) {
+                playerCardFactory.showPlayer(playerCard, preselectedPlayer);
             }
 
-            //Making the playerCard final, because lambda notation needs the card to be final.
-            VBox finalPlayerCard = playerCard;
-
             // Clicking on the Vbox, triggers a method.
-            playerCard.setOnMouseClicked(_ -> handlePositionSelection(finalPlayerCard, pos, players));
-            // Add a class to the playerCard for styling.
-            playerCard.getStyleClass().add("opacity-button");
+            playerCard.setOnMouseClicked(_ -> handlePositionSelection(playerCard, pos, players));
 
             // Adding the playerCard to the grid based on the coordinates.
             grid.add(playerCard, pos.getXPosition(), pos.getYPosition());
@@ -227,14 +211,7 @@ public class SelectionBuilderView {
             boolean updated = controller.updateSelection(selection.getSelectionId(), previousPlayer, selectedPlayer, pos.getPositionId(), selectedPlayers);
 
             if (updated) {
-                playerInfo.getChildren().clear();
-                playerInfo.getChildren().add(playerCardFactory.createPlayerCard(selectedPlayer));
-                playerInfo.setUserData(selectedPlayer);
-                // The new card inside has its own captain styling, so the outer card loses it.
-                playerInfo.getStyleClass().remove("captain");
-                if (!playerInfo.getStyleClass().contains("filled")) {
-                    playerInfo.getStyleClass().add("filled");
-                }
+                playerCardFactory.showPlayer(playerInfo, selectedPlayer);
             } else {
                 alertService.getAlert("Player already selected!");
             }
@@ -249,16 +226,8 @@ public class SelectionBuilderView {
 
         // Clearing all positions.
         clearAllButton.setOnAction(_ -> {
-            // For each playerCard in the positionButtonMap, clear the children and add the placeholder back.
-            positionButtonMap.forEach((playerCard, pos) -> {
-                playerCard.getChildren().clear();
-                Label placeholder = new Label(pos.getPositionAbreviation());
-                placeholder.setId("placeholder");
-                playerCard.getChildren().add(placeholder);
-                // Removing these classes falls back to .opacity-button, so it looks like an empty slot.
-                playerCard.getStyleClass().removeAll("filled", "captain");
-                playerCard.setUserData(null);
-            });
+            // Turn every card on the pitch back into an empty slot.
+            positionButtonMap.forEach(playerCardFactory::showEmpty);
             // Clear the selected players and remove all entries from the selection details.
             selectedPlayers.clear();
             selectionDetailsService.removeAllEntries(selection.getSelectionId());

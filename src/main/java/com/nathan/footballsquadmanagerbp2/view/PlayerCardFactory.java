@@ -3,15 +3,20 @@ package com.nathan.footballsquadmanagerbp2.view;
 import com.nathan.footballsquadmanagerbp2.controller.PlayerDetailsController;
 import com.nathan.footballsquadmanagerbp2.model.Captain;
 import com.nathan.footballsquadmanagerbp2.model.Player;
+import com.nathan.footballsquadmanagerbp2.model.Position;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
+import java.util.List;
+
 // Factory that is responsible for building the player cards shown on the pitch.
 // All card construction lives here, so the views don't have to know how a card is put together.
+// A card is one VBox per position. It is created once and then switched between empty and filled.
 public class PlayerCardFactory {
     // Controller used to look up the positions of a player.
     private final PlayerDetailsController playerDetailsController;
@@ -24,8 +29,47 @@ public class PlayerCardFactory {
         this.playerIconImage = new Image(getClass().getResource("/icons/user_icon.png").toExternalForm());
     }
 
-    // Creates an individual playerCard for the given player.
-    public VBox createPlayerCard(Player player) {
+    // Creates a new, empty card for the given position.
+    public VBox createEmptyCard(Position pos) {
+        VBox card = new VBox();
+        // Base class for every card on the pitch.
+        card.getStyleClass().add("opacity-button");
+        showEmpty(card, pos);
+        return card;
+    }
+
+    // Turns an existing card back into an empty slot that only shows the position abbreviation.
+    public void showEmpty(VBox card, Position pos) {
+        Label placeholder = new Label(pos.getPositionAbreviation());
+        placeholder.setId("placeholder");
+        card.getChildren().setAll(placeholder);
+
+        card.setId(null);
+        // Removing these classes falls back to .opacity-button, so it looks like an empty slot.
+        card.getStyleClass().removeAll("filled", "captain");
+        // No player is stored in an empty card.
+        card.setUserData(null);
+    }
+
+    // Fills an existing card with the given player. The same VBox is reused, so cards are never nested.
+    public void showPlayer(VBox card, Player player) {
+        card.getChildren().setAll(createPlayerInfo(player));
+
+        card.setId("player-card");
+        // Remove old state classes first, so a captain card that gets a normal player loses its colour.
+        card.getStyleClass().removeAll("filled", "captain");
+        // The "filled" style class makes the card fully visible.
+        card.getStyleClass().add("filled");
+        // If the player is a captain, change the background color.
+        if (player instanceof Captain) {
+            card.getStyleClass().add("captain");
+        }
+        // UserData is used to store the player in the VBox.
+        card.setUserData(player);
+    }
+
+    // Builds the rows with player information that go inside a filled card.
+    private List<Node> createPlayerInfo(Player player) {
         // Icon.
         ImageView playerIcon = new ImageView(playerIconImage);
         // Setting the size of the icon.
@@ -66,16 +110,7 @@ public class PlayerCardFactory {
         HBox playerInfoPos = new HBox(bestPosition, prefFoot);
         playerInfoPos.setAlignment(Pos.CENTER);
 
-        // Overall card.
-        VBox playerCard = new VBox(playerInfoTop, playerInfoName, playerInfoAge, playerInfoPos);
-
-        playerCard.setId("player-card");
-
-        // If the player is a captain, change the background color.
-        if (player instanceof Captain) {
-            playerCard.getStyleClass().add("captain");
-        }
-
-        return playerCard;
+        // The rows, top to bottom. They go directly into the card.
+        return List.of(playerInfoTop, playerInfoName, playerInfoAge, playerInfoPos);
     }
 }
